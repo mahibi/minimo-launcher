@@ -66,6 +66,15 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".utils.RewardReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="rewardPointsIntent" />
+            </intent-filter>
+        </receiver>
+
+
         <service
             android:name=".utils.MinimoAccessibilityService"
             android:exported="false"

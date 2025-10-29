@@ -1,11 +1,13 @@
 package com.minimo.launcher.ui.home
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.RewardPreferences
 import com.minimo.launcher.data.usecase.UpdateAllAppsUseCase
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.utils.AppUtils
@@ -15,13 +17,17 @@ import com.minimo.launcher.utils.HomePressedNotifier
 import com.minimo.launcher.utils.NotificationDotsNotifier
 import com.minimo.launcher.utils.updateNotificationDots
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -37,6 +43,7 @@ class HomeViewModel @Inject constructor(
     private val preferenceHelper: PreferenceHelper,
     private val homePressedNotifier: HomePressedNotifier,
     private val notificationDotsNotifier: NotificationDotsNotifier,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeScreenState())
     val state: StateFlow<HomeScreenState> = _state
@@ -46,6 +53,9 @@ class HomeViewModel @Inject constructor(
 
     private val _launchApp = Channel<AppInfo>(Channel.BUFFERED)
     val launchApp: Flow<AppInfo> = _launchApp.receiveAsFlow()
+
+    private val _showToastEvent = MutableSharedFlow<String>()
+    val showToastEvent = _showToastEvent.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -174,6 +184,16 @@ class HomeViewModel @Inject constructor(
                 .collect { mode ->
                     _state.update {
                         it.copy(homeClockMode = mode)
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            RewardPreferences.getRewardPoints(context)
+                .distinctUntilChanged()
+                .collect { points ->
+                    _state.update {
+                        it.copy(rewardPoints = points)
                     }
                 }
         }
@@ -333,7 +353,15 @@ class HomeViewModel @Inject constructor(
 
     fun onLaunchAppClick(app: AppInfo) {
         viewModelScope.launch {
-            _launchApp.send(app)
+            val necessaryRewardPointsString = app.alternateAppName.substringAfterLast(" ")
+            val necessaryRewardPoints: Int = necessaryRewardPointsString.toIntOrNull() ?: 0
+
+            if (_state.value.rewardPoints >= necessaryRewardPoints) {
+                _launchApp.send(app)
+            } else {
+                val pointsMissing = necessaryRewardPoints - _state.value.rewardPoints
+                _showToastEvent.emit("$pointsMissing points missing")
+            }
         }
     }
 

@@ -1,18 +1,22 @@
 package com.minimo.launcher.ui.components
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +27,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.minimo.launcher.data.RewardPreferences
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.HomeClockMode
 import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -37,9 +44,12 @@ fun TimeAndDateView(
     horizontalAlignment: Alignment.Horizontal,
     clockMode: HomeClockMode,
     twentyFourHourFormat: Boolean,
-    showBatteryLevel: Boolean
+    showBatteryLevel: Boolean,
+    rewardPoints: Int
 ) {
     val context = LocalContext.current
+
+    val coroutineScope = rememberCoroutineScope()
 
     var currentDateTime by remember { mutableStateOf(LocalDateTime.now()) }
 
@@ -105,6 +115,31 @@ fun TimeAndDateView(
                         fontWeight = dateFontWeight
                     )
                 }
+
+                Text(
+                    text = "|  Points: " + rewardPoints,
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .combinedClickable(
+                            onClick = {
+                                coroutineScope.launch {
+                                    RewardPreferences.decreaseRewardPoints(context, 5)
+                                    Toast
+                                        .makeText(context, "Decreased reward points", Toast.LENGTH_SHORT)
+                                        .show()
+                                }
+                            },
+                            onLongClick = {
+                                coroutineScope.launch {
+                                    RewardPreferences.resetRewardPoints(context)
+                                    Toast
+                                        .makeText(context, "Points reset to 0", Toast.LENGTH_SHORT)
+                                        .show()
+                                }
+                            }
+                        ),
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }
