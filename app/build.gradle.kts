@@ -78,6 +78,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
 
     implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.hilt:hilt-common:1.3.0")
+    implementation("androidx.work:work-runtime-ktx:2.11.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.navigation:navigation-compose:2.9.0")

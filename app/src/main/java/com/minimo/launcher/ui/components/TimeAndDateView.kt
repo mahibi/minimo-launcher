@@ -117,7 +117,7 @@ fun TimeAndDateView(
                 }
 
                 Text(
-                    text = "|  Points: " + rewardPoints,
+                    text = "|   Points: " + rewardPoints,
                     modifier = Modifier
                         .padding(16.dp)
                         .combinedClickable(

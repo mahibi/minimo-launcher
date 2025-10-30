@@ -25,8 +25,10 @@ import com.minimo.launcher.ui.navigation.Routes
 import com.minimo.launcher.ui.theme.AppTheme
 import com.minimo.launcher.utils.AppsManager
 import com.minimo.launcher.utils.HomePressedNotifier
+import com.minimo.launcher.utils.ResetRewardPointsWorker
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -40,6 +42,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         appsManager.registerCallback()
+
+        ResetRewardPointsWorker.schedule(applicationContext)
 
         setContent {
             val navController = rememberNavController()
